@@ -204,14 +204,16 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
 
-          <Link
-            to="/admin"
-            title="Administration"
-            className="hidden lg:flex items-center justify-center w-8 h-8 rounded-full hover:bg-gray-100 dark:hover:bg-[#3a3a3a] text-[#333] dark:text-gray-200 transition-colors"
-            aria-label="Administration"
-          >
-            <Settings className="w-[18px] h-[18px]" />
-          </Link>
+          {user.role === 'Administrator' && (
+            <Link
+              to="/admin"
+              title="Administration"
+              className="hidden lg:flex items-center justify-center w-8 h-8 rounded-full hover:bg-gray-100 dark:hover:bg-[#3a3a3a] text-[#333] dark:text-gray-200 transition-colors"
+              aria-label="Administration"
+            >
+              <Settings className="w-[18px] h-[18px]" />
+            </Link>
+          )}
 
           <Link
             to="/mycourses"
@@ -298,7 +300,12 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               className="rounded-full focus:outline-none focus:ring-2 focus:ring-[#1a5799]/40"
               aria-label="User profile menu"
             >
-              <Avatar initials={userInitials} size="md" illustrated />
+              <Avatar
+                initials={userInitials}
+                color={user.avatarColor || '#12ccd8'}
+                size="md"
+                illustrated={user.userId === 'EMP10042'}
+              />
             </button>
 
             {profileOpen && (
@@ -313,41 +320,45 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 </div>
 
                 <div className="py-1.5 text-[13px]">
-                  <button
-                    type="button"
-                    onClick={() => setRoleMenuOpen((r) => !r)}
-                    className="w-full px-4 py-2 flex items-center justify-between hover:bg-gray-100 dark:hover:bg-[#333] transition-colors"
-                  >
-                    <span className="inline-flex items-center gap-2.5">
-                      <UserCog className="w-4 h-4 text-[#1a5799] dark:text-[#3ea6ff]" />
-                      Switch Role
-                    </span>
-                    <ChevronRight
-                      className={`w-3.5 h-3.5 transition-transform ${
-                        roleMenuOpen ? 'rotate-90' : ''
-                      }`}
-                    />
-                  </button>
-                  {roleMenuOpen && (
-                    <div className="bg-gray-50 dark:bg-[#1e1e1e] py-1">
-                      {(['Learner', 'Manager', 'Admin'] as const).map((role) => (
-                        <button
-                          key={role}
-                          type="button"
-                          onClick={() => {
-                            switchRole(role);
-                            setRoleMenuOpen(false);
-                          }}
-                          className={`w-full text-left pl-10 pr-4 py-1.5 text-xs hover:bg-gray-100 dark:hover:bg-[#333] ${
-                            user.role === role
-                              ? 'font-bold text-[#1a5799] dark:text-[#3ea6ff]'
-                              : ''
+                  {user.role === 'Administrator' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setRoleMenuOpen((r) => !r)}
+                        className="w-full px-4 py-2 flex items-center justify-between hover:bg-gray-100 dark:hover:bg-[#333] transition-colors"
+                      >
+                        <span className="inline-flex items-center gap-2.5">
+                          <UserCog className="w-4 h-4 text-[#1a5799] dark:text-[#3ea6ff]" />
+                          Switch Role
+                        </span>
+                        <ChevronRight
+                          className={`w-3.5 h-3.5 transition-transform ${
+                            roleMenuOpen ? 'rotate-90' : ''
                           }`}
-                        >
-                          {role} {user.role === role ? '✓' : ''}
-                        </button>
-                      ))}
-                    </div>
+                        />
+                      </button>
+                      {roleMenuOpen && (
+                        <div className="bg-gray-50 dark:bg-[#1e1e1e] py-1">
+                          {(['Learner', 'Manager', 'Administrator'] as const).map((role) => (
+                            <button
+                              key={role}
+                              type="button"
+                              onClick={() => {
+                                switchRole(role);
+                                setRoleMenuOpen(false);
+                              }}
+                              className={`w-full text-left pl-10 pr-4 py-1.5 text-xs hover:bg-gray-100 dark:hover:bg-[#333] ${
+                                user.role === role
+                                  ? 'font-bold text-[#1a5799] dark:text-[#3ea6ff]'
+                                  : ''
+                              }`}
+                            >
+                              {role} {user.role === role ? '✓' : ''}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </>
                   )}
 
                   <Link
@@ -587,7 +598,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             {sidebarOpen && <span className="truncate">Communication Wall</span>}
           </NavLink>
 
-          {user.role === 'Admin' && (
+          {user.role === 'Administrator' && (
             <NavLink to="/admin" className={({ isActive }) => navItemClass(isActive)} title="Administration">
               <ShieldCheck className="w-[18px] h-[18px] shrink-0 text-[#e85c0f]" />
               {sidebarOpen && <span className="truncate">Administration</span>}

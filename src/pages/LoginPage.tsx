@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock, User } from 'lucide-react';
 import { useLMS } from '../context/LMSContext';
 import { BrandLogo } from '../components/BrandLogo';
+import { DEMO_DEFAULT_PASSWORD } from '../utils/auth';
 
 export const LoginPage: React.FC = () => {
   const { login } = useLMS();
@@ -21,12 +22,16 @@ export const LoginPage: React.FC = () => {
       setError('Please enter the user id');
       return;
     }
-    if (!password.trim()) {
+    if (!password) {
       setError('Please enter the password');
       return;
     }
+    const result = login(userId, password);
+    if (!result.ok) {
+      setError(result.error || 'Invalid User ID or password.');
+      return;
+    }
     setError('');
-    login(userId);
     navigate('/mydashboard');
   };
 
@@ -43,7 +48,7 @@ export const LoginPage: React.FC = () => {
             Empowered Learning Experience Platform
           </h1>
 
-          <form onSubmit={handleSubmit} noValidate className="px-[10px] pt-[8px] pb-[42px]">
+          <form onSubmit={handleSubmit} noValidate className="px-[10px] pt-[8px] pb-[28px]">
             {/* User ID */}
             <div className="mb-4">
               <div
@@ -111,7 +116,7 @@ export const LoginPage: React.FC = () => {
                 </button>
               </div>
               {error && userId.trim() && (
-                <div className="text-[#ca2f22] text-[12.5px] font-normal mt-1">
+                <div className="text-[#ca2f22] text-[12px] font-medium mt-1.5" role="alert">
                   {error}
                 </div>
               )}
@@ -126,8 +131,11 @@ export const LoginPage: React.FC = () => {
               LOGIN
             </button>
 
-            <div className="mt-3 text-center text-[11px] font-normal text-[#6c757d]">
-              Local replica — enter any User ID & password to explore
+            <div className="mt-3 p-2 rounded-lg bg-[#f6f8fb] border border-[#e5e9f0] text-[10.5px] font-normal text-[#525d69] space-y-0.5 leading-snug">
+              <div className="font-semibold text-[#333]">Demo Accounts (pwd: {DEMO_DEFAULT_PASSWORD})</div>
+              <div>Admin: <span className="font-mono">EMP10042</span></div>
+              <div>Manager: <span className="font-mono">EMP10085</span> • Learner: <span className="font-mono">EMP10112</span></div>
+              <div className="text-[#6c757d]">Or sign in with any user created in Admin.</div>
             </div>
           </form>
 

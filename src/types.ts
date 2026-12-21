@@ -1,3 +1,7 @@
+import { UserRole } from './utils/auth';
+
+export type { UserRole };
+
 export type CourseType =
   | 'Assessment'
   | 'E-Learning'
@@ -23,6 +27,15 @@ export interface CourseReview {
   rating: number;
   comment: string;
   date: string;
+}
+
+export interface CourseAttachment {
+  fileId?: string;
+  fileName: string;
+  fileSize: number;
+  fileMime: string;
+  contentTypeLabel: string;
+  externalUrl?: string;
 }
 
 export interface Course {
@@ -51,8 +64,24 @@ export interface Course {
   startDate?: string;
   result?: 'Pass' | 'Pending' | '-';
   lastAccessed?: number;
+  assignedUserIds?: string[];
+  attachment?: CourseAttachment;
   modules: CourseModule[];
   reviews: CourseReview[];
+}
+
+export interface AssignedTask {
+  id: string;
+  taskType: 'Course' | 'Survey' | 'Custom Task';
+  title: string;
+  courseId?: string;
+  description: string;
+  dueDate: string;
+  priority: 'High' | 'Medium' | 'Low';
+  assignedUserIds: string[];
+  completedByUserIds: string[];
+  createdBy: string;
+  createdAt: string;
 }
 
 export interface LeaderboardEntry {
@@ -74,6 +103,7 @@ export interface NotificationItem {
   time: string;
   read: boolean;
   courseId?: string;
+  userId?: string; // undefined => visible to default/all users
 }
 
 export interface CalendarEvent {
@@ -133,7 +163,7 @@ export interface UserProfile {
   name: string;
   email: string;
   mobile: string;
-  role: 'Learner' | 'Manager' | 'Admin';
+  role: UserRole;
   language: string;
   businessUnit: string;
   department: string;
@@ -146,4 +176,5 @@ export interface UserProfile {
   lastLogin: string;
   landingPage: string;
   leaderboardScope: string;
+  avatarColor?: string;
 }

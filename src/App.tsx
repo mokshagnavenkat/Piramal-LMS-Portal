@@ -1,5 +1,6 @@
 import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
+import { ShieldAlert } from 'lucide-react';
 import { LMSProvider, useLMS } from './context/LMSContext';
 import { AdminProvider } from './context/AdminContext';
 import { AppShell } from './components/AppShell';
@@ -39,6 +40,7 @@ import {
   AdminCourseCataloguePage,
   ApplicabilityRulesPage,
   AssessmentQuestionsPage,
+  AssignTaskPage,
   CourseCategoryAdminPage,
   IltScheduleAdminPage,
   LcmsPage,
@@ -64,6 +66,32 @@ import {
 const ProtectedLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated } = useLMS();
   if (!isAuthenticated) return <Navigate to="/login" replace />;
+  return <AppShell>{children}</AppShell>;
+};
+
+const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { isAuthenticated, user } = useLMS();
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (user.role !== 'Administrator') {
+    return (
+      <AppShell>
+        <div className="lxp-card max-w-lg mx-auto mt-10 p-8 text-center space-y-3">
+          <ShieldAlert className="w-10 h-10 text-[#e85c0f] mx-auto" />
+          <h1 className="text-lg font-bold text-[#333] dark:text-white">Access Restricted</h1>
+          <p className="text-xs text-[#6c757d] dark:text-gray-300 leading-relaxed">
+            You are currently signed in as <strong>{user.name}</strong> ({user.role}). The
+            Administration console requires the <strong>Administrator</strong> role.
+          </p>
+          <Link
+            to="/mydashboard"
+            className="inline-block px-5 py-2 rounded-md bg-[#1a5799] text-white text-xs font-semibold hover:bg-[#134276]"
+          >
+            Return to Dashboard
+          </Link>
+        </div>
+      </AppShell>
+    );
+  }
   return <AppShell>{children}</AppShell>;
 };
 
@@ -103,50 +131,51 @@ const AppRoutes: React.FC = () => (
     <Route path="/my-preference" element={<ProtectedLayout><PreferencesPage /></ProtectedLayout>} />
     <Route path="/my-reward-points" element={<ProtectedLayout><RewardPointsPage /></ProtectedLayout>} />
 
-    {/* Administration Console (/admin) & Exact Sub-Routes */}
-    <Route path="/admin" element={<ProtectedLayout><AdminPage /></ProtectedLayout>} />
+    {/* Administration Console (/admin) & Sub-Routes (Administrator role only) */}
+    <Route path="/admin" element={<AdminRoute><AdminPage /></AdminRoute>} />
 
     {/* Tab 1: Configuration */}
-    <Route path="/system-configuration/dashboard-configuration" element={<ProtectedLayout><DashboardConfigPage /></ProtectedLayout>} />
-    <Route path="/system-configuration/organization-preference" element={<ProtectedLayout><OrgPreferencePage /></ProtectedLayout>} />
-    <Route path="/layout-configuration" element={<ProtectedLayout><LayoutConfigPage /></ProtectedLayout>} />
-    <Route path="/alert-management/smtp-server-setup" element={<ProtectedLayout><SmtpConfigPage /></ProtectedLayout>} />
-    <Route path="/alert-management/email-alert-template" element={<ProtectedLayout><EmailTemplatePage /></ProtectedLayout>} />
-    <Route path="/system-configuration/configurable" element={<ProtectedLayout><AppConfigParamsPage /></ProtectedLayout>} />
-    <Route path="/data-migrations/:kind" element={<ProtectedLayout><DataMigrationPage /></ProtectedLayout>} />
+    <Route path="/system-configuration/dashboard-configuration" element={<AdminRoute><DashboardConfigPage /></AdminRoute>} />
+    <Route path="/system-configuration/organization-preference" element={<AdminRoute><OrgPreferencePage /></AdminRoute>} />
+    <Route path="/layout-configuration" element={<AdminRoute><LayoutConfigPage /></AdminRoute>} />
+    <Route path="/alert-management/smtp-server-setup" element={<AdminRoute><SmtpConfigPage /></AdminRoute>} />
+    <Route path="/alert-management/email-alert-template" element={<AdminRoute><EmailTemplatePage /></AdminRoute>} />
+    <Route path="/system-configuration/configurable" element={<AdminRoute><AppConfigParamsPage /></AdminRoute>} />
+    <Route path="/data-migrations/:kind" element={<AdminRoute><DataMigrationPage /></AdminRoute>} />
 
     {/* Tab 2: Course Management */}
-    <Route path="/course-management/course" element={<ProtectedLayout><AdminCourseCataloguePage /></ProtectedLayout>} />
-    <Route path="/lcms" element={<ProtectedLayout><LcmsPage /></ProtectedLayout>} />
-    <Route path="/course-management" element={<ProtectedLayout><CourseCategoryAdminPage /></ProtectedLayout>} />
-    <Route path="/accessibility-rule" element={<ProtectedLayout><ApplicabilityRulesPage /></ProtectedLayout>} />
-    <Route path="/course-management/ilt-schedule-management" element={<ProtectedLayout><IltScheduleAdminPage /></ProtectedLayout>} />
-    <Route path="/assessment" element={<ProtectedLayout><AssessmentQuestionsPage /></ProtectedLayout>} />
+    <Route path="/course-management/course" element={<AdminRoute><AdminCourseCataloguePage /></AdminRoute>} />
+    <Route path="/lcms" element={<AdminRoute><LcmsPage /></AdminRoute>} />
+    <Route path="/course-management" element={<AdminRoute><CourseCategoryAdminPage /></AdminRoute>} />
+    <Route path="/accessibility-rule" element={<AdminRoute><ApplicabilityRulesPage /></AdminRoute>} />
+    <Route path="/admin/module/course-management/assign-task-in-to-do" element={<AdminRoute><AssignTaskPage /></AdminRoute>} />
+    <Route path="/course-management/ilt-schedule-management" element={<AdminRoute><IltScheduleAdminPage /></AdminRoute>} />
+    <Route path="/assessment" element={<AdminRoute><AssessmentQuestionsPage /></AdminRoute>} />
 
     {/* Tab 3: Gamification */}
-    <Route path="/system-configuration/reward-points" element={<ProtectedLayout><RewardPointsAdminPage /></ProtectedLayout>} />
-    <Route path="/system-configuration/gamification-level" element={<ProtectedLayout><GamificationLevelAdminPage /></ProtectedLayout>} />
+    <Route path="/system-configuration/reward-points" element={<AdminRoute><RewardPointsAdminPage /></AdminRoute>} />
+    <Route path="/system-configuration/gamification-level" element={<AdminRoute><GamificationLevelAdminPage /></AdminRoute>} />
 
     {/* Tab 4: Performance */}
-    <Route path="/competency-management/competencies-master" element={<ProtectedLayout><CompetenciesMasterPage /></ProtectedLayout>} />
-    <Route path="/hr-management/policy-document" element={<ProtectedLayout><PolicyDocumentPage /></ProtectedLayout>} />
-    <Route path="/generic-notification" element={<ProtectedLayout><GenericNotificationPage /></ProtectedLayout>} />
+    <Route path="/competency-management/competencies-master" element={<AdminRoute><CompetenciesMasterPage /></AdminRoute>} />
+    <Route path="/hr-management/policy-document" element={<AdminRoute><PolicyDocumentPage /></AdminRoute>} />
+    <Route path="/generic-notification" element={<AdminRoute><GenericNotificationPage /></AdminRoute>} />
 
     {/* Tab 5: Reports */}
-    <Route path="/report-data-analysis/:reportSlug" element={<ProtectedLayout><AdminReportPage /></ProtectedLayout>} />
+    <Route path="/report-data-analysis/:reportSlug" element={<AdminRoute><AdminReportPage /></AdminRoute>} />
 
     {/* Tab 6: Social */}
-    <Route path="/gadget-management/announcement" element={<ProtectedLayout><AnnouncementsAdminPage /></ProtectedLayout>} />
-    <Route path="/gadget-management/survey-management" element={<ProtectedLayout><SurveyManagementPage /></ProtectedLayout>} />
+    <Route path="/gadget-management/announcement" element={<AdminRoute><AnnouncementsAdminPage /></AdminRoute>} />
+    <Route path="/gadget-management/survey-management" element={<AdminRoute><SurveyManagementPage /></AdminRoute>} />
 
     {/* Tab 7: User Management */}
-    <Route path="/user-management/user" element={<ProtectedLayout><UserMasterPage /></ProtectedLayout>} />
-    <Route path="/user-management/user-setting" element={<ProtectedLayout><UserSettingsPage /></ProtectedLayout>} />
-    <Route path="/role-permissions" element={<ProtectedLayout><RolesManagementPage /></ProtectedLayout>} />
-    <Route path="/role-permissions/user-permission" element={<ProtectedLayout><UserPermissionsPage /></ProtectedLayout>} />
+    <Route path="/user-management/user" element={<AdminRoute><UserMasterPage /></AdminRoute>} />
+    <Route path="/user-management/user-setting" element={<AdminRoute><UserSettingsPage /></AdminRoute>} />
+    <Route path="/role-permissions" element={<AdminRoute><RolesManagementPage /></AdminRoute>} />
+    <Route path="/role-permissions/user-permission" element={<AdminRoute><UserPermissionsPage /></AdminRoute>} />
 
     {/* Generic CRUD route covering all remaining admin tiles */}
-    <Route path="/admin/module/:tab/:slug" element={<ProtectedLayout><GenericAdminModulePage /></ProtectedLayout>} />
+    <Route path="/admin/module/:tab/:slug" element={<AdminRoute><GenericAdminModulePage /></AdminRoute>} />
 
     <Route path="*" element={<RootRedirect />} />
   </Routes>
@@ -154,12 +183,12 @@ const AppRoutes: React.FC = () => (
 
 export default function App() {
   return (
-    <LMSProvider>
-      <AdminProvider>
+    <AdminProvider>
+      <LMSProvider>
         <BrowserRouter>
           <AppRoutes />
         </BrowserRouter>
-      </AdminProvider>
-    </LMSProvider>
+      </LMSProvider>
+    </AdminProvider>
   );
 }

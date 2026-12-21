@@ -1,4 +1,12 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import {
+  DEMO_DEFAULT_PASSWORD,
+  UserRole,
+  hashPassword,
+  normalizeRole,
+  pickAvatarColor,
+} from '../utils/auth';
+import { AssignedTask } from '../types';
 
 export interface DashboardConfigRow {
   systemName: string;
@@ -134,7 +142,9 @@ export interface AdminUserRow {
   status: 'Active' | 'Inactive';
   locked: boolean;
   department: string;
-  role: string;
+  role: UserRole;
+  passwordHash: string;
+  avatarColor?: string;
 }
 
 export interface UserColumnSetting {
@@ -179,6 +189,11 @@ export interface LcmsItem {
   version: string;
   duration: string;
   status: 'Published' | 'Draft';
+  fileId?: string;
+  fileName?: string;
+  fileSize?: number;
+  fileMime?: string;
+  externalUrl?: string;
 }
 
 export interface AdminState {
@@ -201,6 +216,7 @@ export interface AdminState {
   announcements: AnnouncementRow[];
   surveys: SurveyRow[];
   adminUsers: AdminUserRow[];
+  assignedTasks: AssignedTask[];
   userColumnSettings: UserColumnSetting[];
   roles: RoleRow[];
   permissions: PermissionRow[];
@@ -300,10 +316,10 @@ const DEFAULT_ADMIN_STATE: AdminState = {
     { id: 'cat8', code: 'CAT08', name: 'Compliance & Safety', sequence: 8 },
   ],
   lcmsItems: [
-    { id: 'lc1', title: 'Brand Positioning Deck Q4', contentType: 'Document', version: 'v2.1', duration: '15 min', status: 'Published' },
+    { id: 'lc1', title: 'Brand Positioning Deck Q4', contentType: 'Document', version: 'v2.1', duration: '15 min', status: 'Published', fileName: 'brand-positioning-q4.pdf' },
     { id: 'lc2', title: 'Core Product Knowledge Assessment', contentType: 'Assessment', version: 'v1.4', duration: '20 min', status: 'Published' },
-    { id: 'lc3', title: 'Field Onboarding Interactive Tour', contentType: 'SCORM', version: 'v3.0', duration: '25 min', status: 'Published' },
-    { id: 'lc4', title: 'Joint Field Work Coaching Demo', contentType: 'Videos', version: 'v1.0', duration: '12 min', status: 'Published' },
+    { id: 'lc3', title: 'Field Onboarding Interactive Tour', contentType: 'SCORM', version: 'v3.0', duration: '25 min', status: 'Published', fileName: 'onboarding-scorm-v3.zip' },
+    { id: 'lc4', title: 'Joint Field Work Coaching Demo', contentType: 'Videos', version: 'v1.0', duration: '12 min', status: 'Published', fileName: 'jfw-coaching-demo.mp4' },
     { id: 'lc5', title: 'Quarterly Workshop Feedback Form', contentType: 'Feedback', version: 'v1.2', duration: '5 min', status: 'Published' },
     { id: 'lc6', title: 'Territory Planning Assignment', contentType: 'Assignment', version: 'v1.1', duration: '30 min', status: 'Draft' },
   ],
@@ -352,11 +368,98 @@ const DEFAULT_ADMIN_STATE: AdminState = {
     { id: 'sv2', title: 'Workshop Facilitator Feedback', startDate: '10-12-2026', validityDate: '15-01-2027', applicableToAll: false, status: 'Draft', lastModified: '18-12-2026' },
   ],
   adminUsers: [
-    { id: 'u1', userId: 'EMP10042', userName: 'Aarav Sharma', email: 'aarav.sharma@example.com', mobile: '+91 98000 00142', status: 'Active', locked: false, department: 'Field Sales Excellence', role: 'Admin' },
-    { id: 'u2', userId: 'EMP10085', userName: 'Ananya Verma', email: 'ananya.verma@example.com', mobile: '+91 98000 00185', status: 'Active', locked: false, department: 'Brand Marketing', role: 'Manager' },
-    { id: 'u3', userId: 'EMP10112', userName: 'Rohan Mehta', email: 'rohan.mehta@example.com', mobile: '+91 98000 00212', status: 'Active', locked: false, department: 'Field Sales Excellence', role: 'Learner' },
-    { id: 'u4', userId: 'EMP10147', userName: 'Sneha Kulkarni', email: 'sneha.kulkarni@example.com', mobile: '+91 98000 00247', status: 'Active', locked: false, department: 'Key Accounts', role: 'Learner' },
-    { id: 'u5', userId: 'EMP10193', userName: 'Vikram Joshi', email: 'vikram.joshi@example.com', mobile: '+91 98000 00293', status: 'Inactive', locked: true, department: 'Commercial Ops', role: 'Learner' },
+    {
+      id: 'u1',
+      userId: 'EMP10042',
+      userName: 'Aarav Sharma',
+      email: 'aarav.sharma@example.com',
+      mobile: '+91 98000 00142',
+      status: 'Active',
+      locked: false,
+      department: 'Field Sales Excellence',
+      role: 'Administrator',
+      passwordHash: hashPassword('EMP10042', DEMO_DEFAULT_PASSWORD),
+      avatarColor: '#12ccd8',
+    },
+    {
+      id: 'u2',
+      userId: 'EMP10085',
+      userName: 'Ananya Verma',
+      email: 'ananya.verma@example.com',
+      mobile: '+91 98000 00185',
+      status: 'Active',
+      locked: false,
+      department: 'Brand Marketing',
+      role: 'Manager',
+      passwordHash: hashPassword('EMP10085', DEMO_DEFAULT_PASSWORD),
+      avatarColor: '#e45c44',
+    },
+    {
+      id: 'u3',
+      userId: 'EMP10112',
+      userName: 'Rohan Mehta',
+      email: 'rohan.mehta@example.com',
+      mobile: '+91 98000 00212',
+      status: 'Active',
+      locked: false,
+      department: 'Field Sales Excellence',
+      role: 'Learner',
+      passwordHash: hashPassword('EMP10112', DEMO_DEFAULT_PASSWORD),
+      avatarColor: '#1a5799',
+    },
+    {
+      id: 'u4',
+      userId: 'EMP10147',
+      userName: 'Sneha Kulkarni',
+      email: 'sneha.kulkarni@example.com',
+      mobile: '+91 98000 00247',
+      status: 'Active',
+      locked: false,
+      department: 'Key Accounts',
+      role: 'Learner',
+      passwordHash: hashPassword('EMP10147', DEMO_DEFAULT_PASSWORD),
+      avatarColor: '#28a745',
+    },
+    {
+      id: 'u5',
+      userId: 'EMP10193',
+      userName: 'Vikram Joshi',
+      email: 'vikram.joshi@example.com',
+      mobile: '+91 98000 00293',
+      status: 'Inactive',
+      locked: true,
+      department: 'Commercial Ops',
+      role: 'Learner',
+      passwordHash: hashPassword('EMP10193', DEMO_DEFAULT_PASSWORD),
+      avatarColor: '#6f42c1',
+    },
+  ],
+  assignedTasks: [
+    {
+      id: 'task-seed-1',
+      taskType: 'Course',
+      title: 'Complete Data Privacy & Information Security Fundamentals',
+      courseId: '1189',
+      description: 'Annual mandatory InfoSec module due before end of January.',
+      dueDate: '2027-01-31',
+      priority: 'High',
+      assignedUserIds: ['EMP10042', 'EMP10085', 'EMP10112'],
+      completedByUserIds: [],
+      createdBy: 'Aarav Sharma',
+      createdAt: '20-12-2026',
+    },
+    {
+      id: 'task-seed-2',
+      taskType: 'Survey',
+      title: 'Submit Q4 Training Effectiveness Survey',
+      description: 'Share feedback on Q4 workshops and assessments.',
+      dueDate: '2026-12-31',
+      priority: 'Medium',
+      assignedUserIds: ['EMP10042', 'EMP10112', 'EMP10147'],
+      completedByUserIds: ['EMP10147'],
+      createdBy: 'Aarav Sharma',
+      createdAt: '18-12-2026',
+    },
   ],
   userColumnSettings: [
     { id: 'uc1', systemColumn: 'Business', useBlock: true, changedColumn: 'BU', mandatory: true, showInReport: true, showInReportFilter: true, showInAnalytics: true, uniqueValue: false, confidential: false },
@@ -371,10 +474,9 @@ const DEFAULT_ADMIN_STATE: AdminState = {
     { id: 'uc10', systemColumn: 'ConfigurationColumn6', useBlock: true, changedColumn: 'Zone Name', mandatory: false, showInReport: true, showInReportFilter: true, showInAnalytics: true, uniqueValue: false, confidential: false },
   ],
   roles: [
-    { id: 'r1', name: 'Super Admin', roleCode: 'ADMIN', description: 'Full access to configuration, users, courses, and reports' },
-    { id: 'r2', name: 'Trainer / Faculty', roleCode: 'TRAINER', description: 'Manage ILT schedules, attendance, and assessments' },
-    { id: 'r3', name: 'People Manager', roleCode: 'MANAGER', description: 'View team progress and approve course nominations' },
-    { id: 'r4', name: 'End Learner', roleCode: 'LEARNER', description: 'Access assigned courses, catalog, and gamification' },
+    { id: 'r1', name: 'Administrator', roleCode: 'ADMIN', description: 'Full access to configuration, users, courses, and reports' },
+    { id: 'r2', name: 'Manager', roleCode: 'MANAGER', description: 'View team progress, reports, and course nominations' },
+    { id: 'r3', name: 'Learner', roleCode: 'LEARNER', description: 'Access assigned courses, tasks, catalog, and gamification' },
   ],
   permissions: [
     { id: 'pm1', name: 'Configure Dashboard', group: 'Settings', module: 'Dashboard Config', enabled: true },
@@ -391,11 +493,37 @@ const DEFAULT_ADMIN_STATE: AdminState = {
   genericRecords: {},
 };
 
+function migrateUsers(users: Array<Partial<AdminUserRow>> | undefined): AdminUserRow[] {
+  if (!users || users.length === 0) return DEFAULT_ADMIN_STATE.adminUsers;
+  return users.map((u) => {
+    const userId = u.userId || `EMP${Math.floor(10000 + Math.random() * 89999)}`;
+    return {
+      id: u.id || `u-${userId}`,
+      userId,
+      userName: u.userName || userId,
+      email: u.email || `${userId.toLowerCase()}@example.com`,
+      mobile: u.mobile || '',
+      status: u.status === 'Inactive' ? 'Inactive' : 'Active',
+      locked: Boolean(u.locked),
+      department: u.department || 'General',
+      role: normalizeRole(u.role),
+      passwordHash: u.passwordHash || hashPassword(userId, DEMO_DEFAULT_PASSWORD),
+      avatarColor: u.avatarColor || pickAvatarColor(userId),
+    };
+  });
+}
+
 function loadAdminState(): AdminState {
   try {
     const raw = localStorage.getItem(ADMIN_STORAGE_KEY);
     if (!raw) return DEFAULT_ADMIN_STATE;
-    return { ...DEFAULT_ADMIN_STATE, ...JSON.parse(raw) };
+    const parsed = JSON.parse(raw) as Partial<AdminState>;
+    return {
+      ...DEFAULT_ADMIN_STATE,
+      ...parsed,
+      adminUsers: migrateUsers(parsed.adminUsers),
+      assignedTasks: parsed.assignedTasks ?? DEFAULT_ADMIN_STATE.assignedTasks,
+    };
   } catch {
     return DEFAULT_ADMIN_STATE;
   }

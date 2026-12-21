@@ -5,6 +5,9 @@ import {
   CheckCircle2,
   Circle,
   Clock,
+  Download,
+  ExternalLink,
+  FileText,
   MessageSquare,
   Star,
   User,
@@ -12,6 +15,7 @@ import {
 import { useLMS } from '../context/LMSContext';
 import { getCourseTypeIcon } from '../components/CourseCard';
 import { ReviewModal } from '../components/ReviewModal';
+import { formatBytes, getUploadedFile } from '../utils/fileStore';
 
 export const CourseDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -97,6 +101,54 @@ export const CourseDetailPage: React.FC = () => {
             <p className="text-[13.5px] text-[#495057] dark:text-gray-300 leading-relaxed">
               {course.description || 'No information provided.'}
             </p>
+
+            {course.attachment && (
+              <div className="p-3.5 rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/30 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <FileText className="w-5 h-5 text-[#1a5799] dark:text-[#3ea6ff] shrink-0" />
+                  <div className="min-w-0 text-xs">
+                    <div className="font-bold text-[#333] dark:text-white truncate">
+                      {course.attachment.fileName}
+                    </div>
+                    <div className="text-[11px] text-[#6c757d] dark:text-gray-400">
+                      {course.attachment.contentTypeLabel}
+                      {course.attachment.fileSize > 0
+                        ? ` • ${formatBytes(course.attachment.fileSize)}`
+                        : ''}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (course.attachment?.externalUrl && !course.attachment.fileId) {
+                      window.open(course.attachment.externalUrl, '_blank', 'noreferrer');
+                      return;
+                    }
+                    if (!course.attachment?.fileId) return;
+                    const found = await getUploadedFile(course.attachment.fileId);
+                    if (!found) return;
+                    const a = document.createElement('a');
+                    a.href = found.url;
+                    a.download = found.name;
+                    a.target = '_blank';
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(found.url), 10000);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#1a5799] hover:bg-[#134276] text-white text-xs font-semibold shrink-0"
+                >
+                  {course.attachment.externalUrl && !course.attachment.fileId ? (
+                    <>
+                      <ExternalLink className="w-3.5 h-3.5" /> Open Link
+                    </>
+                  ) : (
+                    <>
+                      <Download className="w-3.5 h-3.5" /> Download / View File
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
 
             {/* Tabs */}
             <div className="border-b border-gray-200 dark:border-neutral-700 flex gap-6 pt-2">

@@ -4,6 +4,9 @@ import {
   ArrowRight,
   BookOpen,
   Calendar,
+  CheckCircle2,
+  Circle,
+  ClipboardList,
   Clock,
   Compass,
   Eye,
@@ -25,7 +28,7 @@ import { ReviewModal } from '../components/ReviewModal';
 ChartJS.register(ArcElement, Tooltip, Legend);
 
 export const DashboardPage: React.FC = () => {
-  const { courses, leaderboard, user, darkMode } = useLMS();
+  const { courses, leaderboard, user, darkMode, myTasks, toggleTaskCompletion } = useLMS();
   const [activeTab, setActiveTab] = useState<'my' | 'plan'>('my');
   const [showNewOnly, setShowNewOnly] = useState(false);
   const [reviewCourse, setReviewCourse] = useState<Course | null>(null);
@@ -282,6 +285,82 @@ export const DashboardPage: React.FC = () => {
           )}
         </div>
       </section>
+
+      {/* Row 2.5: Assigned Tasks (To-Do) for current signed-in user */}
+      {myTasks.length > 0 && (
+        <section className="lxp-card p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[15.5px] font-semibold text-[#333] dark:text-white inline-flex items-center gap-2">
+              <ClipboardList className="w-4 h-4 text-[#1a5799] dark:text-[#3ea6ff]" />
+              My Assigned Tasks (To-Do)
+            </h2>
+            <span className="text-xs text-[#6c757d] dark:text-gray-400">
+              {myTasks.filter((t) => t.completedByUserIds.includes(user.userId)).length} /{' '}
+              {myTasks.length} completed
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {myTasks.map((task) => {
+              const done = task.completedByUserIds.includes(user.userId);
+              return (
+                <div
+                  key={task.id}
+                  className={`p-3 rounded-lg border flex items-start gap-3 transition-colors ${
+                    done
+                      ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50/40 dark:bg-emerald-950/20'
+                      : 'border-[#e6e9ee] dark:border-[#3a3a3a] bg-[#fafbfc] dark:bg-[#242424]'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleTaskCompletion(task.id)}
+                    className="mt-0.5 shrink-0"
+                    title={done ? 'Mark pending' : 'Mark completed'}
+                  >
+                    {done ? (
+                      <CheckCircle2 className="w-5 h-5 text-[#28a745]" />
+                    ) : (
+                      <Circle className="w-5 h-5 text-gray-400 hover:text-[#1a5799]" />
+                    )}
+                  </button>
+                  <div className="min-w-0 flex-1 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {task.courseId ? (
+                        <Link
+                          to={`/myCourseModule/${task.courseId}`}
+                          className={`font-semibold hover:underline ${
+                            done ? 'line-through text-gray-500' : 'text-[#1a5799] dark:text-[#3ea6ff]'
+                          }`}
+                        >
+                          {task.title}
+                        </Link>
+                      ) : (
+                        <span className={`font-semibold ${done ? 'line-through text-gray-500' : ''}`}>
+                          {task.title}
+                        </span>
+                      )}
+                      <span
+                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                          task.priority === 'High'
+                            ? 'bg-red-100 text-red-700'
+                            : task.priority === 'Medium'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-gray-100 text-gray-600'
+                        }`}
+                      >
+                        {task.priority}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-[#6c757d] dark:text-gray-400 mt-0.5">
+                      {task.taskType} • Due: {task.dueDate}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Row 3: Lower 3-Column Analytics & Quick-Links Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">

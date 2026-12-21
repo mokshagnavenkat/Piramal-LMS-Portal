@@ -1,0 +1,35 @@
+# Dependencies & build output
+node_modules
+dist
+dist-ssr
+*.tsbuildinfo
+
+# VCS & local env
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+
+# Logs & temp
+logs
+*.log
+npm-debug.log*
+coverage
+tmp
+*.tmp
+
+# Editor & OS
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Docker & docs
+Dockerfile
+Dockerfile.dev
+.dockerignore
+docker-compose.yml
+docker-compose.override.yml
+README.md
